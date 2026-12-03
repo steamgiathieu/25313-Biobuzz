@@ -3,17 +3,37 @@ package org.firstinspires.ftc.team25313.subsystems;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.team25313.pedro.Constants;
 
 /**
  * Subsystem Drivetrain điều khiển hệ khung bánh Mecanum thông qua Pedro Pathing Follower.
  */
+
 public class Drivetrain {
     private final Follower follower;
-
+    private DcMotorEx leftFront, rightFront, leftBack, rightBack;
     public Drivetrain(HardwareMap hardwareMap) {
+
         this.follower = Constants.create(hardwareMap);
+        leftFront = hardwareMap.get(DcMotorEx.class, org.firstinspires.ftc.team25313.Constants.FRONT_LEFT_MOTOR);
+        rightFront = hardwareMap.get(DcMotorEx.class, org.firstinspires.ftc.team25313.Constants.FRONT_RIGHT_MOTOR);
+        leftBack = hardwareMap.get(DcMotorEx.class, org.firstinspires.ftc.team25313.Constants.BACK_LEFT_MOTOR);
+        rightBack = hardwareMap.get(DcMotorEx.class, org.firstinspires.ftc.team25313.Constants.BACK_RIGHT_MOTOR);
+
+
+        leftFront.setDirection(DcMotorEx.Direction.REVERSE);
+        leftBack.setDirection(DcMotorEx.Direction.REVERSE);
+        rightFront.setDirection(DcMotorEx.Direction.FORWARD);
+        rightBack.setDirection(DcMotorEx.Direction.FORWARD);
+
+        // Đặt phanh hãm (BRAKE) khi nhả cần điều khiển
+        leftFront.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        rightFront.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        leftBack.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        rightBack.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
 
     /**
@@ -52,6 +72,12 @@ public class Drivetrain {
      * @param robotCentric true cho robot-centric, false cho field-centric
      */
     public void drive(double forward, double strafe, double turn, boolean robotCentric) {
+        double denominator = denominator(forward, strafe, turn);
+        double frontLeftPower = (forward + strafe + turn) / denominator;
+        double backLeftPower = (forward - strafe + turn) / denominator;
+        double frontRightPower = (forward - strafe - turn) / denominator;
+        double backRightPower = (forward + strafe - turn) / denominator;
+
         if (robotCentric) {
             follower.manual(forward, strafe, turn);
         } else {
@@ -60,6 +86,12 @@ public class Drivetrain {
             double rotatedStrafe = forward * Math.sin(-heading) + strafe * Math.cos(-heading);
             follower.manual(rotatedForward, rotatedStrafe, turn);
         }
+
+        leftFront.setPower(frontLeftPower);
+        leftBack.setPower(backLeftPower);
+        rightFront.setPower(frontRightPower);
+        rightBack.setPower(backRightPower);
+
     }
 
     /**
@@ -96,5 +128,9 @@ public class Drivetrain {
      */
     public Follower getFollower() {
         return follower;
+    }
+
+    public double denominator(double y, double x, double rx) {
+        return Math.max(Math.abs(y) + Math.abs(x) + Math.abs(rx), 1.0);
     }
 }
